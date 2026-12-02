@@ -173,6 +173,5 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# Database files and migrations
-migrations/
-alembic/versions/
+# Local database files
+*.db
