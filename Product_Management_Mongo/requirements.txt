@@ -1,6 +1,4 @@
-fastapi[all]
-uvicorn
-motor
-pydantic
-pymongo
-python-dotenv
+fastapi[standard]>=0.115
+motor>=3.5
+pydantic>=2.7
+python-dotenv>=1.0
