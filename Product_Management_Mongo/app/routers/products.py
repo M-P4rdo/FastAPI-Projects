@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from app import schemas, crud
 
 router = APIRouter(prefix="/products", tags=["Productos"])
@@ -7,9 +7,9 @@ router = APIRouter(prefix="/products", tags=["Productos"])
 async def list_products():
     return await crud.get_all_products()
 
-@router.post("/")
+@router.post("/", status_code=status.HTTP_201_CREATED)
 async def add_product(product: schemas.ProductSchema):
-    return await crud.create_product(product.dict())
+    return await crud.create_product(product.model_dump())
 
 @router.get("/{id}")
 async def retrieve_product(id: str):
@@ -20,7 +20,7 @@ async def retrieve_product(id: str):
 
 @router.put("/{id}")
 async def modify_product(id: str, product: schemas.ProductSchema):
-    updated_product = await crud.update_product(id, product.dict())
+    updated_product = await crud.update_product(id, product.model_dump())
     if updated_product is None:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
     return updated_product

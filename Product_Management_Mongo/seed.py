@@ -9,9 +9,9 @@ products_data = [
 
 async def seed_database():
     for product in products_data:
-        existing_product = await product_collection.collection.find_one({"name": product["name"]})
+        existing_product = await product_collection.find_one({"name": product["name"]})
         if not existing_product:
-            await product_collection.collection.insert_one(product)
+            await product_collection.insert_one(product)
             print(f"Producto agregado: {product['name']}")
         else:
             print(f"El producto '{product['name']}' ya existe en la base de datos.")

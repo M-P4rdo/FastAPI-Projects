@@ -22,9 +22,9 @@ async def get_all_products():
 async def get_product_by_id(product_id):
     try:
         product = await product_collection.find_one({"_id": ObjectId(product_id)})
-        return product_serializer(product)
     except InvalidId:
         return None
+    return product_serializer(product) if product else None
 
 async def update_product(product_id, product_data):
     try:
