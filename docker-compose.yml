@@ -1,0 +1,53 @@
+# Levanta ambas APIs con sus bases de datos:  docker compose up --build
+#   Product Management API -> http://localhost:8001/docs
+#   User Management API    -> http://localhost:8002/docs
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+
+  products-api:
+    build: ./Product_Management_Mongo
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: product_management
+    ports:
+      - "8001:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: user_management
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  users-api:
+    build: ./User_Management_Postgres
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/user_management
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-change-me}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
+  pg_data:
