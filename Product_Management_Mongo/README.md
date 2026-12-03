@@ -1,94 +1,74 @@
-# 🚀 Product Management with FastAPI
+# 📦 Product Management API
 
-This project is a REST API for product management, implemented with **FastAPI** and **MongoDB**. It includes Product CRUD.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-## Technologies used
+API REST asíncrona para gestionar un catálogo de productos (CRUD), construida con **FastAPI**, **MongoDB** y el driver asíncrono **Motor**.
 
-- **FastAPI** - Modern and fast web framework.
-- **MongoDB** - NoSQL database
-- **Motor** - Asynchronous client for MongoDB
-- **Pydantic** - Data validation
+[🇬🇧 English version](#-english-version)
 
+## 🧱 Arquitectura
 
-## Installation
+```mermaid
+flowchart LR
+    C[Cliente / Swagger UI] -->|HTTP JSON| R[Router /products]
+    R -->|valida con Pydantic| S[schemas.py]
+    R --> CR[crud.py]
+    CR -->|Motor async| DB[(MongoDB<br/>products)]
+```
 
-### Clone repository
-git clone --single-branch --branch Product_Management_Mongo https://github.com/M-P4rdo/FastAPI-Projects.git  
-cd FastAPI-Projects.git
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Entrada | `app/main.py` | Crea la app FastAPI y registra los routers |
+| Rutas | `app/routers/products.py` | Endpoints HTTP y códigos de respuesta |
+| Validación | `app/schemas.py` | Modelo `ProductSchema` (Pydantic v2) |
+| Datos | `app/crud.py` | Operaciones sobre MongoDB y serialización de `ObjectId` |
+| Conexión | `app/database.py` | Cliente Motor configurado desde `.env` |
 
-### Create a virtual environment and install dependencies
-Create virtual environment (.venv)  
-Activate virtual environment
+## 🔌 Endpoints
 
-### Install dependencies
-pip install -r requirements.txt 
+| Método | Ruta | Descripción | Respuesta |
+|---|---|---|---|
+| `POST` | `/products/` | Crea un producto | `201` |
+| `GET` | `/products/` | Lista productos (máx. 100) | `200` |
+| `GET` | `/products/{id}` | Obtiene un producto | `200` / `404` |
+| `PUT` | `/products/{id}` | Actualiza un producto | `200` / `404` |
+| `DELETE` | `/products/{id}` | Elimina un producto | `200` / `404` |
 
+Ejemplo de cuerpo:
 
-## Database Configuration
+```json
+{ "name": "Teclado mecánico", "price": 79.99, "category": "Accessories", "description": "RGB, switches rojos" }
+```
 
-### **1. Create a '.env' file in the root of the project with the following structure**  
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=product_management 
+## ▶️ Cómo ejecutarlo
 
-### **2. Start MongoDB**  
-Open the Command Prompt terminal and run (mongod)
-Open a new Command Prompt terminal and run (mongosh)
+### Opción A: Docker (recomendada)
+Desde la raíz del repositorio:
+```bash
+docker compose up --build products-api
+```
+Documentación interactiva: http://localhost:8001/docs
 
-### **3. (Optional) Insert test products**  
-python seed.py  
+### Opción B: local
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env          # Linux/macOS: cp .env.example .env
+python seed.py                  # opcional: carga productos de ejemplo
+uvicorn app.main:app --reload
+```
+Requiere MongoDB corriendo en `localhost:27017`. Documentación: http://127.0.0.1:8000/docs
 
+---
 
-## 🚀 Execute the API  
-uvicorn app.main:app --reload  
-The API will be available in **'http://127.0.0.1:8000'**.
+## 🇬🇧 English version
 
+Asynchronous REST API for managing a product catalog (CRUD), built with **FastAPI**, **MongoDB** and the async **Motor** driver.
 
-## Main Endpoints  
-
-### **Products**
-| Method | Endpoint       | Description            |
-|--------|----------------|------------------------|
-| 'POST' | '/products/'      | Create a new product     |
-| 'GET'  | '/products/'      | List products            |   
-| 'GET'  | '/products/{id}'  | Get a product by ID      |
-| 'PUT'  | '/products/{id}'  | Update a product         |
-| 'DELETE' | '/products/{id}' | Delete a product        | 
-
-
-## Testing at Postman
-
-### User Endpoints 
-  
-**Create User**  
-**Method:** 'POST'  
-**URL:** 'http://127.0.0.1:8000/products/'  
-**Body (raw):** JSON  
-{  
-  "name": "-----",  
-  "price": -----,  
-  "category": "-----",  
-  "description": "-----"  
-}  
-
-**List Users**  
-**Method:** 'GET' **URL:** 'http://127.0.0.1:8000/products/'  
-  
-**Get User by ID**  
-**Method:** 'GET' **URL:** 'http://127.0.0.1:8000/products/{product_id}'   
-
-**Delete User**  
-**Method:** 'DELETE' **URL:** 'http://127.0.0.1:8000/products/{product_id}'  
-
-**Update User**  
-**Method:** 'PUT' **URL:** 'http://127.0.0.1:8000/products/{product_id}'  
-**Body (raw):** JSON  
-{  
-  "name": "-----",  
-  "price": -----,  
-  "category": "-----",  
-  "description": "-----"  
-}  
-
-**The interactive API documentation is available at**  
-'http://127.0.0.1:8000/docs' (Swagger UI)   
-'http://127.0.0.1:8000/redoc' (ReDoc)  
+- **Endpoints:** `POST /products/` (201), `GET /products/`, `GET|PUT|DELETE /products/{id}` (404 when the product does not exist or the id is invalid).
+- **Run with Docker:** `docker compose up --build products-api` from the repository root, then open http://localhost:8001/docs.
+- **Run locally:** create a virtualenv, `pip install -r requirements.txt`, copy `.env.example` to `.env`, optionally `python seed.py`, then `uvicorn app.main:app --reload`.
