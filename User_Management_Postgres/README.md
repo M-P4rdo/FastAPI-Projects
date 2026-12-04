@@ -1,116 +1,82 @@
-# 🚀 User Management with FastAPI
+# 👤 User Management API
 
-This project is a REST API for user management, implemented with **FastAPI**, JWT authentication and **PostgreSQL**. It includes user CRUD and secure authentication with JWT tokens.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-## Technologies used
+API REST de gestión de usuarios con **autenticación JWT**, contraseñas cifradas con **bcrypt**, **PostgreSQL** mediante **SQLAlchemy** y migraciones versionadas con **Alembic**.
 
-- **FastAPI** - Modern and fast web framework.
-- **PostgreSQL** - Relational database.
-- **SQLAlchemy** - ORM to interact with PostgreSQL.
-- **Alembic** - Database migrations.
-- **JWT (JSON Web Tokens)** - For secure authentication.
-- **bcrypt** - Password cracking.
+[🇬🇧 English version](#-english-version)
 
+## 🧱 Arquitectura
 
-## Installation
+```mermaid
+flowchart LR
+    C[Cliente] -->|POST /auth/login| A[Router auth]
+    A -->|verifica bcrypt| DB[(PostgreSQL<br/>users)]
+    A -->|JWT| C
+    C -->|Bearer token| U[Router users]
+    U -->|get_current_user| J{¿Token válido?}
+    J -->|no| E[401 Unauthorized]
+    J -->|sí| CR[crud.py] --> DB
+    M[Alembic migrations] -.->|esquema| DB
+```
 
-### Clone repository
-git clone --single-branch --branch User_Management_Postgres https://github.com/M-P4rdo/FastAPI-Projects.git  
-cd FastAPI-Projects.git
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Entrada | `app/main.py` | App FastAPI y routers |
+| Rutas | `app/routers/auth.py`, `app/routers/users.py` | Login y CRUD de usuarios |
+| Seguridad | `app/auth.py` | Hash/verificación de contraseñas, emisión y validación de JWT |
+| Modelos | `app/models.py` / `app/schemas.py` | Tabla `users` (SQLAlchemy) y contratos de entrada/salida (Pydantic) |
+| Migraciones | `migrations/` | Esquema versionado; la URL se lee de `DATABASE_URL` |
 
-### Create a virtual environment and install dependencies
-Create virtual environment (.venv)  
-Activate virtual environment
+## 🔌 Endpoints
 
-### Install dependencies
-pip install -r requirements.txt  
-pip install --upgrade passlib
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| `POST` | `/auth/login` | — | Devuelve un token JWT (`{ "email", "password" }`) |
+| `POST` | `/users/` | — | Registra un usuario |
+| `GET` | `/users/?skip=0&limit=10` | 🔒 | Lista usuarios paginados |
+| `GET` | `/users/{user_id}` | 🔒 | Obtiene un usuario |
+| `PUT` | `/users/{username}` | 🔒 | Actualiza un usuario |
+| `DELETE` | `/users/{user_id}` | 🔒 | Elimina un usuario |
 
+🔒 = requiere el encabezado `Authorization: Bearer <token>`.
 
-## Database Configuration
+## ▶️ Cómo ejecutarlo
 
-### **1. Create a '.env' file in the root of the project with the following structure**  
-DATABASE_URL=postgresql://user:password@localhost/nombre_db  
-SECRET_KEY=your_secret_key  
-ALGORITHM=HS256  
-ACCESS_TOKEN_EXPIRE_MINUTES=30  
+### Opción A: Docker (recomendada)
+Desde la raíz del repositorio:
+```bash
+docker compose up --build users-api
+```
+Las migraciones se aplican solas al arrancar. Documentación: http://localhost:8002/docs
 
-### **2. Execute database migrations**  
-alembic revision --autogenerate -m "create users table"   
-alembic upgrade head 
+### Opción B: local
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env          # completa DATABASE_URL y SECRET_KEY
+alembic upgrade head            # crea la tabla users
+python seed.py                  # opcional: usuarios de ejemplo
+uvicorn app.main:app --reload
+```
 
-Open the alembic.ini file and edit the line:  
-(sqlalchemy.url) = postgresql://user:password@localhost/db_name
+### Flujo rápido en Swagger
+1. `POST /users/` para crear un usuario.
+2. `POST /auth/login` y copiar el `access_token`.
+3. Botón **Authorize** → pegar el token → probar los endpoints 🔒.
 
-### **3. (Optional) Insert test users**  
-python seed.py  
+---
 
+## 🇬🇧 English version
 
-## 🚀 Execute the API  
-uvicorn app.main:app --reload  
-The API will be available in **'http://127.0.0.1:8000'**.
+User management REST API with **JWT authentication**, **bcrypt**-hashed passwords, **PostgreSQL** via **SQLAlchemy** and versioned **Alembic** migrations.
 
-
-## Main Endpoints  
-
-### Authentication
-| Method | Endpoint       | Description                |
-|--------|----------------|----------------------------|
-| 'POST' | '/auth/login'  | Log in and get JWT token   |
-
-### **Usuarios**
-| Method | Endpoint       | Description            |
-|--------|----------------|------------------------|
-| 'POST' | '/users/'      | Create a new user      |
-| 'GET'  | '/users/'      | List users (requires authentication)      |   
-| 'GET'  | '/users/{id}'  | Get a user by ID (requires authentication)|
-| 'PUT'  | '/users/{id}'  | Update a user (requires authentication)   |
-| 'DELETE' | '/users/{id}' | Delete a user (requires authentication)  | 
-
-
-## Testing at Postman
-
-### Get Authentication Token  
-**Create User**  
-**Method:** 'POST'  
-**URL:** 'http://localhost:8000/users/'  
-**Body (raw):** JSON  
-{  
-  "username": "-----",  
-  "email": "-----@example.com",  
-  "password": "-----"  
-} 
-
-**Method:** 'POST'  
-**URL:** 'http://localhost:8000/auth/login'   
-**Body (raw):** JSON  
-{  
-  "email": "-----",  
-  "password": "-----"  
-}  
-**Save the Token** for future requests.   
-
-### User Endpoints  
-**Add 'Authorization: Bearer <TOKEN>' in the protected requests.**  
-
-**List Users**  
-**Method:** 'GET' **URL:** 'http://localhost:8000/users/'  
-
-**Get User by ID**  
-**Method:** 'GET' **URL:** 'http://localhost:8000/users/{user_id}'   
-
-**Delete User**  
-**Method:** 'DELETE' **URL:** 'http://localhost:8000/users/{user_id}'  
-
-**Update User**  
-**Method:** 'PUT' **URL:** 'http://localhost:8000/users/{username}'  
-**Body (raw):** JSON  
-{  
-  "username": "-----",  
-  "email": "-----@example.com",  
-  "password": "-----"  
-}  
-
-**The interactive API documentation is available at**  
-'http://127.0.0.1:8000/docs' (Swagger UI)   
-'http://127.0.0.1:8000/redoc' (ReDoc)  
+- **Endpoints:** `POST /auth/login`, `POST /users/` (public); `GET /users/`, `GET|DELETE /users/{user_id}`, `PUT /users/{username}` (require `Authorization: Bearer <token>`).
+- **Run with Docker:** `docker compose up --build users-api` from the repository root; migrations run on startup. Docs at http://localhost:8002/docs.
+- **Run locally:** create a virtualenv, `pip install -r requirements.txt`, copy `.env.example` to `.env`, run `alembic upgrade head`, optionally `python seed.py`, then `uvicorn app.main:app --reload`.
